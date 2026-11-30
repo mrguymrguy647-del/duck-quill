@@ -1,5 +1,6 @@
 # Makes the downloads: DuckQuill-<version>-setup.exe (the installer) and
 # DuckQuill-<version>-windows.zip (the portable copy) for people,
+# DuckQuill-<version>-linux-x86_64.tar.gz (the app for Linux desktops),
 # SHA256SUMS.txt (each file's fingerprint, which the updater checks), and
 # quill-linux-x86_64.tar.gz for AI agents (quill ready to run on any
 # Linux, with the skill, the docs and the examples, so an agent never
@@ -308,8 +309,70 @@ jobs:
           name: linux-tarball
           path: ${{ env.TARBALL }}
 
+  # Duck Quill itself for Linux desktops: the app and quill in one folder.
+  # Built on the oldest Ubuntu GitHub offers, so it runs on Linux from
+  # 2022 on (newer systems run programs built on older ones, not the
+  # other way round).
+  linux-app:
+    needs: version
+    runs-on: ubuntu-22.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --release -p quill_app -p quill_cli
+      - name: Put the download together
+        run: |
+          name="DuckQuill-$VERSION-linux-x86_64.tar.gz"
+          folder="dist/duck-quill"
+          mkdir -p "$folder/skills" "$folder/brand"
+          cp target/release/DuckQuill target/release/quill "$folder/"
+          strip "$folder/DuckQuill" "$folder/quill"
+          cp -r skills/duck-quill "$folder/skills/"
+          rm -rf "$folder/skills/duck-quill/references/sketchbook"
+          cp brand/duck-quill-icon-256.png "$folder/brand/"
+          cp "release/linux/READ ME FIRST.txt" release/linux/install-menu-entry.sh "$folder/"
+          chmod +x "$folder/DuckQuill" "$folder/quill" "$folder/install-menu-entry.sh"
+          tar -C dist -czf "$name" duck-quill
+          ls -l "$name"
+          echo "LINUX_APP=$name" >> "$GITHUB_ENV"
+      - name: Check it as someone who downloads it would
+        run: |
+          mkdir fresh && tar -C fresh -xzf "$LINUX_APP"
+          cd fresh/duck-quill
+          for wanted in DuckQuill quill "READ ME FIRST.txt" install-menu-entry.sh \
+                        brand/duck-quill-icon-256.png skills/duck-quill/SKILL.md; do
+            [[ -e "$wanted" ]] || { echo "missing: $wanted"; exit 1; }
+          done
+          if find . -iname '*sketchbook*' | grep -q .; then echo "the sketchbook must not be shipped"; exit 1; fi
+          [[ -x DuckQuill && -x quill ]]
+          [[ "$(./quill --version)" == "quill $VERSION" ]]
+          ./DuckQuill --version-to v.txt
+          [[ "$(cat v.txt)" == "$VERSION" ]]
+          # Never a test build (one that asks a test server for updates).
+          if grep -q "127.0.0.1:8765" DuckQuill; then echo "a test build must never be published"; exit 1; fi
+          # It opens a window and a picture, on a screen with nobody looking.
+          sudo apt-get install -y -qq xvfb libxkbcommon-x11-0 > /dev/null
+          export HOME="$PWD/home" LIBGL_ALWAYS_SOFTWARE=1
+          xvfb-run -a timeout 15 ./DuckQuill "$GITHUB_WORKSPACE/crates/engine/tests/fixtures/picture-0.5.0.quill" > run.log 2>&1 || status=$?
+          cat run.log
+          # timeout stops it after 15 s (status 124): still running means it opened fine.
+          [[ "${status:-0}" == 124 ]] || { echo "Duck Quill stopped by itself (status ${status:-0})"; exit 1; }
+          echo "Duck Quill ran for 15 seconds with the picture open."
+      - name: Keep the download on this run's page
+        uses: actions/upload-artifact@v5
+        with:
+          name: linux-app
+          path: ${{ env.LINUX_APP }}
+
   publish:
-    needs: [version, windows, linux, install-test]
+    needs: [version, windows, linux, linux-app, install-test]
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
@@ -332,6 +395,10 @@ jobs:
       - uses: actions/download-artifact@v5
         with:
           name: linux-tarball
+          path: downloads
+      - uses: actions/download-artifact@v5
+        with:
+          name: linux-app
           path: downloads
       - name: Write down every file's fingerprint
         run: |
@@ -356,7 +423,7 @@ jobs:
             # check) ever sees half a release.
             gh release create "$TAG" downloads/* --draft --target "$GITHUB_SHA" \
               --title "Duck Quill $VERSION" \
-              --notes "Download $setup below and double-click it: it installs Duck Quill for your Windows account (no administrator needed) and puts it in the Start menu. Duck Quill updates itself from then on. Or download $zip for a portable copy: unzip it and double-click DuckQuill.exe. (quill-linux-x86_64.tar.gz is quill for AI agents on Linux. SHA256SUMS.txt lists each file's fingerprint.)"
+              --notes "Download $setup below and double-click it: it installs Duck Quill for your Windows account (no administrator needed) and puts it in the Start menu. Duck Quill updates itself from then on. Or download $zip for a portable copy: unzip it and double-click DuckQuill.exe. On Linux: download DuckQuill-$VERSION-linux-x86_64.tar.gz, extract it, and double-click DuckQuill (READ ME FIRST.txt inside says the rest). (quill-linux-x86_64.tar.gz is quill for AI agents on Linux. SHA256SUMS.txt lists each file's fingerprint.)"
             gh release edit "$TAG" --draft=false
           fi
           echo "Published: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"

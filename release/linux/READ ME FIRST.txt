@@ -1,0 +1,34 @@
+DUCK QUILL for Linux
+Draw, paint and animate, with a pen or with a script.
+
+TO START
+  Double-click DuckQuill, or in a terminal in this folder:
+      ./DuckQuill
+  To open a picture:  ./DuckQuill picture.quill
+
+  It needs a normal desktop (X11 or Wayland) and graphics drivers with
+  OpenGL, which every common desktop has. It runs on 64-bit Linux from
+  2022 on (glibc 2.35 or newer: Ubuntu 22.04+, Mint 21+, Debian 12+,
+  Fedora 36+).
+
+  If it closes at once saying "libxkbcommon-x11.so could not be
+  loaded" (rare: desktops have it), install it once:
+      sudo apt install libxkbcommon-x11-0      (Ubuntu, Debian, Mint)
+      sudo dnf install libxkbcommon-x11        (Fedora)
+
+  If double-clicking does nothing, right-click DuckQuill -> Properties
+  -> Permissions -> "Allow executing file as program", or run:
+      chmod +x DuckQuill quill
+
+MENU ENTRY (optional)
+  ./install-menu-entry.sh puts Duck Quill in your applications menu
+  and makes .quill pictures open in it (for your account only).
+
+WHAT'S IN THIS FOLDER
+  DuckQuill   the app
+  quill       Duck Quill on the command line (for AI agents, or you)
+  skills/     what an AI agent reads to paint with quill
+  brand/      the icon
+
+Your settings live in ~/.config/duck-quill. Updates: this copy shows a
+"Download" link when a new version is out; it doesn't update itself.

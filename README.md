@@ -35,13 +35,19 @@ Settings → Apps; your pictures and settings (`%APPDATA%\Duck Quill`) are never
 double-click `DuckQuill.exe` (`Create desktop shortcut.bat` adds a desktop icon). It offers a
 Download link when a new version is out.
 
+**Linux:** download `DuckQuill-<version>-linux-x86_64.tar.gz`, extract it, and double-click
+`DuckQuill` in the `duck-quill` folder. `install-menu-entry.sh` beside it adds Duck Quill to your
+applications menu and makes `.quill` pictures open in it. It runs on 64-bit Linux from 2022 on
+(Ubuntu 22.04+, Mint 21+, Debian 12+, Fedora 36+) and doesn't update itself: it shows a Download
+link when a new version is out. `READ ME FIRST.txt` inside says the rest.
+
 **From 0.5.0** (which had no updater): run the setup once, then delete the old unzipped folder and
 its desktop shortcut. Settings, presets and recent files carry over.
 
 **Making a release** (no terminal): raise `version` in `Cargo.toml` (open it on GitHub and click
 the pencil), then **Actions → Release → Run workflow** on `main`. The setup is tested on a fresh
 Windows machine first (installing, updating, uninstalling); only then is the release published,
-with the setup, the zip, quill for Linux and `SHA256SUMS.txt`. To sign the programs (and stop the
+with the setup, the zip, Duck Quill for Linux, quill for AI agents on Linux and `SHA256SUMS.txt`. To sign the programs (and stop the
 "Windows protected your PC" message), add a code-signing certificate as the repository secrets
 `WINDOWS_CERTIFICATE` (the .pfx file, base64) and `WINDOWS_CERTIFICATE_PASSWORD`; the release
 signs everything from then on.
