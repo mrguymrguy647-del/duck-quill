@@ -145,7 +145,11 @@ Copy-Item "$Here\crates\engine\tests\fixtures\plain-0.6.0.quill" "$Pictures\duck
 "@ | Set-Content "$Here\server\releases"
 Serve $Setup ('0' * 64 + "  DuckQuill-$Version-setup.exe`n")
 $server = Start-Process python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', "`"$Here\server`"" -PassThru -WindowStyle Hidden -RedirectStandardError "$Logs\server.log"
-Start-Sleep -Seconds 2
+$serving = Wait-For "the server" {
+  try { (Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:8765/releases" -TimeoutSec 2).StatusCode -eq 200 } catch { $false }
+} 20
+Check $serving "the stand-in for GitHub's releases page answers"
+if (-not $serving) { Get-Content "$Logs\server.log" -ErrorAction SilentlyContinue | Write-Host; exit 1 }
 
 Step "Double-click a picture"
 Start-Process "$Pictures\pond.quill"

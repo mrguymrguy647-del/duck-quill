@@ -231,6 +231,12 @@ jobs:
         with:
           name: install-test-files
           path: files
+      # The stand-in for GitHub's releases page is Python's little web
+      # server. (On these machines a bare "python" is otherwise a
+      # shortcut to the Microsoft Store.)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Install, double-click, update, uninstall
         shell: pwsh
         run: .github/install-test/install-test.ps1 -Version $env:VERSION -Files "$PWD\files"
