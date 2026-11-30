@@ -144,7 +144,11 @@ Copy-Item "$Here\crates\engine\tests\fixtures\plain-0.6.0.quill" "$Pictures\duck
 ]
 "@ | Set-Content "$Here\server\releases"
 Serve $Setup ('0' * 64 + "  DuckQuill-$Version-setup.exe`n")
-$server = Start-Process python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', "`"$Here\server`"" -PassThru -WindowStyle Hidden -RedirectStandardError "$Logs\server.log"
+# Python's full path: started by name, Windows may pick its Microsoft Store
+# shortcut instead (release.yml installs a real one first).
+$python = if ($env:pythonLocation) { Join-Path $env:pythonLocation 'python.exe' } else { (Get-Command python.exe).Source }
+Write-Host "  (the stand-in server runs with $python)"
+$server = Start-Process $python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', "`"$Here\server`"" -PassThru -WindowStyle Hidden -RedirectStandardError "$Logs\server.log"
 $serving = Wait-For "the server" {
   try { (Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:8765/releases" -TimeoutSec 2).StatusCode -eq 200 } catch { $false }
 } 20
