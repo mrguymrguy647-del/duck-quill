@@ -364,7 +364,10 @@ jobs:
           # Never a test build (one that asks a test server for updates).
           if grep -q "127.0.0.1:8765" DuckQuill; then echo "a test build must never be published"; exit 1; fi
           # It opens a window and a picture, on a screen with nobody looking.
-          sudo apt-get install -y -qq xvfb libxkbcommon-x11-0 > /dev/null
+          # GitHub's machines have no graphics card: the software drivers
+          # every Linux desktop has (Mesa) stand in for one.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libxkbcommon-x11-0 libegl1 libgl1-mesa-dri mesa-vulkan-drivers > /dev/null
           export HOME="$PWD/home" LIBGL_ALWAYS_SOFTWARE=1
           xvfb-run -a timeout 15 ./DuckQuill "$GITHUB_WORKSPACE/crates/engine/tests/fixtures/picture-0.5.0.quill" > run.log 2>&1 || status=$?
           cat run.log
